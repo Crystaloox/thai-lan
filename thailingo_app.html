@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="泰好學" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>泰好學 ThaiLingo - 零基礎泰文學習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC, Noto Sans Thai, Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <!-- Tone.js for crisp Duolingo-style sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    /* 全局字體設定：兼顧繁體中文、泰文清晰度與多鄰國圓潤數字感 */
+    * {
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Nunito', 'Noto Sans TC', 'Noto Sans Thai', sans-serif;
+      background-color: #f0f2f5;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      overscroll-behavior-y: none;
+    }
+
+    /* 手機安全區域邊距支援 (iPhone 瀏海與底部 Home Bar) */
+    .safe-pt {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-pb {
+      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    }
+    .safe-pb-lg {
+      padding-bottom: max(1.1rem, env(safe-area-inset-bottom));
+    }
+
+    .thai-text {
+      font-family: 'Noto Sans Thai', 'Noto Sans TC', sans-serif;
+      line-height: 1.5;
+    }
+
+    /* 多鄰國招牌 3D 立體按鈕特效 */
+    .duo-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 transparent !important;
+    }
+
+    .duo-btn-green {
+      background-color: #58cc02;
+      box-shadow: 0 4px 0 #46a302;
+      color: white;
+    }
+    .duo-btn-green:hover:not(:disabled) {
+      background-color: #61e002;
+    }
+
+    .duo-btn-blue {
+      background-color: #1cb0f6;
+      box-shadow: 0 4px 0 #1899d6;
+      color: white;
+    }
+
+    .duo-btn-gold {
+      background-color: #ffc800;
+      box-shadow: 0 4px 0 #e5b400;
+      color: #4b4b4b;
+    }
+
+    .duo-btn-red {
+      background-color: #ff4b4b;
+      box-shadow: 0 4px 0 #ea2b2b;
+      color: white;
+    }
+
+    .duo-btn-white {
+      background-color: #ffffff;
+      border: 2px solid #e5e5e5;
+      box-shadow: 0 4px 0 #e5e5e5;
+      color: #4b4b4b;
+    }
+    .duo-btn-white:hover:not(:disabled) {
+      background-color: #f7f7f7;
+    }
+
+    .duo-btn-selected {
+      background-color: #ddf4ff;
+      border: 2px solid #84d8ff;
+      box-shadow: 0 4px 0 #84d8ff;
+      color: #1899d6;
+    }
+
+    .duo-btn-disabled {
+      background-color: #e5e5e5 !important;
+      box-shadow: none !important;
+      color: #afafaf !important;
+      border-color: #e5e5e5 !important;
+      cursor: not-allowed;
+    }
+
+    /* 關卡圓形立體節點 */
+    .node-btn {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .node-btn:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2) !important;
+    }
+
+    /* 浮動動畫 (Start 氣泡) */
+    @keyframes floatBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatBounce 1.8s infinite ease-in-out;
+    }
+
+    /* 錯誤搖晃動畫 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* 隱藏卷軸但保留滾動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex justify-center items-center min-h-[100dvh] bg-slate-200">
+
+  <!-- 手機模擬外框容器 (最大寬度 430px 置中顯示，在手機上則滿版自適應) -->
+  <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[850px] sm:max-h-[92vh] bg-white sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-800 overflow-hidden flex flex-col">
+
+    <!-- 頂部訊息提示條 (取代 alert) -->
+    <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[390px] w-[90%] bg-slate-800 text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-all">
+      <span id="toast-icon">💡</span>
+      <span id="toast-msg" class="flex-1 leading-snug">提示訊息</span>
+    </div>
+
+    <!-- ==================== 主畫面容器 (含頂部狀態列 + 分頁內容 + 底部導覽) ==================== -->
+    <div id="main-layout" class="flex flex-col h-full w-full">
+      
+      <!-- 頂部狀態列 (連勝、寶石/XP、愛心、安裝到手機按鈕) -->
+      <header class="px-3.5 safe-pt pb-2.5 bg-white border-b-2 border-slate-100 flex items-center justify-between shrink-0 z-10">
+        <!-- 泰文國旗圖示與標題 -->
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-5 rounded-md overflow-hidden border border-slate-200 shadow-sm flex flex-col shrink-0">
+            <div class="h-1/6 bg-[#A51931]"></div>
+            <div class="h-1/6 bg-white"></div>
+            <div class="h-2/6 bg-[#2D2A4A]"></div>
+            <div class="h-1/6 bg-white"></div>
+            <div class="h-1/6 bg-[#A51931]"></div>
+          </div>
+          <span class="font-black text-slate-700 text-base tracking-tight">泰好學</span>
+        </div>
+
+        <!-- 數值狀態區 -->
+        <div class="flex items-center gap-1.5">
+          <!-- 加入主畫面按鈕 -->
+          <button onclick="openInstallModal()" class="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 active:scale-95 transition px-2 py-1 rounded-xl border border-emerald-200 text-emerald-700" title="加入手機主畫面">
+            <span class="text-sm">📲</span>
+            <span class="font-extrabold text-[11px] hidden xs:inline">安裝</span>
+          </button>
+          <!-- 連勝火焰 -->
+          <div class="flex items-center gap-1 bg-orange-50 px-2 py-1 rounded-xl border border-orange-100" title="連續學習天數">
+            <span class="text-sm">🔥</span>
+            <span id="stat-streak" class="font-extrabold text-orange-500 text-xs">1</span>
+          </div>
+          <!-- XP 經驗寶石 -->
+          <div class="flex items-center gap-1 bg-sky-50 px-2 py-1 rounded-xl border border-sky-100" title="累積經驗寶石">
+            <span class="text-sm">💎</span>
+            <span id="stat-xp" class="font-extrabold text-sky-500 text-xs">0</span>
+          </div>
+          <!-- 愛心生命值 (點擊可補充) -->
+          <button onclick="openHeartModal()" class="flex items-center gap-1 bg-rose-50 hover:bg-rose-100 active:scale-95 transition px-2 py-1 rounded-xl border border-rose-100" title="點擊補充愛心">
+            <span class="text-sm">❤️</span>
+            <span id="stat-hearts" class="font-extrabold text-rose-500 text-xs">5</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 分頁 1：學習路徑 (Learning Path) -->
+      <main id="tab-learn" class="flex-1 overflow-y-auto no-scrollbar pb-28 bg-[#ffffff]">
+        <!-- 歡迎橫幅 -->
+        <div class="mx-4 mt-4 p-4 rounded-2xl bg-gradient-to-r from-[#58cc02] to-[#46a302] text-white shadow-md flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-lime-100">單元 1 • 零基礎啟航</div>
+            <h1 class="text-lg font-black mt-0.5">開口說泰文第一步！</h1>
+            <p class="text-xs text-lime-50 mt-1">每天 3 分鐘，輕鬆掌握生活與旅遊必備泰語</p>
+          </div>
+          <div class="text-4xl drop-shadow">🐘</div>
+        </div>
+
+        <!-- 每日任務進度條卡片 -->
+        <div class="mx-4 mt-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-white flex items-center justify-center text-xl shrink-0 shadow-sm">
+            ⚡
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between text-xs font-black text-amber-900">
+              <span>今日目標：獲得 30 顆經驗寶石</span>
+              <span id="daily-goal-text">0 / 30 XP</span>
+            </div>
+            <div class="w-full h-3 bg-amber-200/80 rounded-full overflow-hidden mt-1.5 p-0.5">
+              <div id="daily-goal-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 課程地圖路線區 (S 型路徑 + 吉祥物小象/小青蛙) -->
+        <div id="learning-path-container" class="px-4 py-6 flex flex-col items-center space-y-5 relative">
+          <!-- 關卡節點由 JavaScript 動態渲染 -->
+        </div>
+      </main>
+
+      <!-- 分頁 2：泰文發音表 (子音與母音入門圖鑑) -->
+      <main id="tab-alphabet" class="hidden flex-1 overflow-y-auto no-scrollbar pb-28 bg-slate-50">
+              <div class="flex items-center gap-2">
+                <span id="detail-name" class="font-black text-slate-800 text-base">gor gai (ก ไก่)</span>
+                <span id="detail-sound" class="text-xs font-extrabold bg-sky-200 text-sky-800 px-2 py-0.5 rounded-full">發音：g (不送氣k)</span>
+              </div>
+              <p id="detail-mnemonic" class="text-xs text-slate-600 mt-1 leading-relaxed">🐔 像小雞的尖嘴巴！是最常見的入門第一個泰文字母。</p>
+            </div>
+          </div>
+          <button onclick="speakCurrentAlphabet()" class="duo-btn duo-btn-blue w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-xl" title="播放發音">
+            🔊
+          </button>
+        </div>
+
+        <!-- 字母網格清單 -->
+        <div id="alphabet-grid" class="p-4 grid grid-cols-3 gap-3">
+          <!-- 由 JS 動態生成 -->
+        </div>
+      </main>
+
+      <!-- 分頁 3：單字複習本 (Vocabulary) -->
+      <main id="tab-vocab" class="hidden flex-1 overflow-y-auto no-scrollbar pb-28 bg-slate-50">
+        <div class="p-4 bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-black text-slate-800">我的單字複習本</h2>
+              <p class="text-xs text-slate-500 mt-0.5">已解鎖 <span id="vocab-count" class="font-bold text-emerald-600">0</span> 個實用泰文單字</p>
+            </div>
+            <button onclick="resetProgressConfirm()" class="text-xs font-bold text-slate-400 hover:text-rose-500 px-2.5 py-1.5 rounded-xl border border-slate-200">
+              重置進度
+            </button>
+          </div>
+
+          <!-- 篩選與自我測驗控制列 -->
+          <div class="flex items-center justify-between gap-2 mt-3">
+            <div class="flex bg-slate-100 p-1 rounded-xl">
+              <button id="filter-all-btn" onclick="setVocabFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-white text-sky-600 shadow-sm transition">
+                全部單字
+              </button>
+              <button id="filter-weak-btn" onclick="setVocabFilter('weak')" class="px-3 py-1.5 rounded-lg text-xs font-black text-slate-500 hover:text-slate-700 transition">
+                需加強 (<span id="weak-count">0</span>)
+              </button>
+            </div>
+
+            <button id="toggle-quiz-mode-btn" onclick="toggleVocabQuizMode()" class="px-3 py-1.5 rounded-xl text-xs font-black border-2 border-slate-200 bg-white text-slate-600 flex items-center gap-1 transition">
+              <span>🙈</span>
+              <span>隱藏中文測驗</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="vocab-list" class="p-4 space-y-3">
+          <!-- 由 JS 動態渲染已學單字 -->
+        </div>
+      </main>
+
+      <!-- 底部導覽列 (Bottom Navigation + 手機安全區域) -->
+      <nav class="absolute bottom-0 left-0 right-0 bg-white border-t-2 border-slate-200 px-4 pt-2 safe-pb flex justify-around items-center z-20">
+        <button onclick="switchMainTab('learn')" id="nav-learn" class="flex flex-col items-center py-1.5 px-5 rounded-2xl bg-sky-50 border-2 border-sky-200 text-sky-600 transition">
+          <span class="text-2xl">🗺️</span>
+          <span class="text-xs font-black mt-0.5">學習</span>
+        </button>
+        <button onclick="switchMainTab('alphabet')" id="nav-alphabet" class="flex flex-col items-center py-1.5 px-5 rounded-2xl border-2 border-transparent text-slate-400 hover:text-slate-600 transition">
+          <span class="text-2xl">🔤</span>
+          <span class="text-xs font-black mt-0.5">發音圖鑑</span>
+        </button>
+        <button onclick="switchMainTab('vocab')" id="nav-vocab" class="flex flex-col items-center py-1.5 px-5 rounded-2xl border-2 border-transparent text-slate-400 hover:text-slate-600 transition">
+          <span class="text-2xl">📘</span>
+          <span class="text-xs font-black mt-0.5">單字本</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== 互動練習關卡全螢幕覆蓋層 (Lesson View) ==================== -->
+    <div id="lesson-overlay" class="hidden absolute inset-0 bg-white z-30 flex flex-col h-full w-full">
+      
+      <!-- 練習頂部進度條與關閉鈕 -->
+      <div class="px-4 safe-pt pb-2 flex items-center gap-3 shrink-0">
+        <button onclick="confirmExitLesson()" class="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 font-black text-xl">
+          ✕
+        </button>
+        <!-- 進度條 -->
+        <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+          <div id="lesson-progress-bar" class="h-full bg-[#58cc02] rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <!-- 關卡內愛心 -->
+        <div class="flex items-center gap-1 font-black text-rose-500 text-base">
+          <span>❤️</span>
+          <span id="lesson-hearts">5</span>
+        </div>
+      </div>
+
+      <!-- 連擊提示標籤 -->
+      <div class="px-5 h-6 flex items-center justify-between">
+        <span id="question-type-badge" class="text-xs font-extrabold uppercase tracking-wider text-purple-600 bg-purple-100 px-2.5 py-0.5 rounded-full">
+          新單字學習
+        </span>
+        <span id="combo-badge" class="hidden text-xs font-black text-orange-500 bg-orange-100 px-2.5 py-0.5 rounded-full animate-bounce">
+          🔥 連對 2 題！
+        </span>
+      </div>
+
+      <!-- 題目主要互動區 -->
+      <div id="question-container" class="flex-1 px-5 py-3 overflow-y-auto no-scrollbar flex flex-col justify-between">
+        <!-- 題目內容由 JS 動態注入 -->
+      </div>
+
+      <!-- 底部檢查按鈕區 (支援安全區域邊距) -->
+      <div id="lesson-footer" class="px-4 pt-3 safe-pb-lg border-t-2 border-slate-100 bg-white shrink-0">
+        <button id="check-answer-btn" onclick="handleCheckAnswer()" class="duo-btn duo-btn-green w-full py-3.5 rounded-2xl font-black text-lg tracking-wide uppercase">
+          檢查答案
+        </button>
+      </div>
+
+      <!-- 多鄰國招牌底部彈出回饋面板 (答對綠色 / 答錯紅色 + 安全區域邊距) -->
+      <div id="feedback-sheet" class="hidden absolute bottom-0 left-0 right-0 px-5 pt-5 safe-pb-lg rounded-t-3xl shadow-2xl z-40 transition-transform duration-200">
+        <div class="flex items-start gap-3">
+          <div id="feedback-icon" class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
+            ✓
+          </div>
+          <div class="flex-1">
+            <h3 id="feedback-title" class="text-xl font-black">太棒了！完全正確！</h3>
+            <p id="feedback-correct-ans" class="text-sm font-bold mt-1 hidden"></p>
+            <!-- 零基礎小撇步卡片 -->
+            <div id="feedback-tip-box" class="mt-2 p-2.5 rounded-xl bg-white/80 text-xs font-bold leading-relaxed">
+              💡 小撇步：女生說謝謝要在句尾加上 ค่ะ (khâ)。
+            </div>
+          </div>
+        </div>
+        <button id="feedback-next-btn" onclick="nextQuestion()" class="duo-btn w-full py-3.5 rounded-2xl font-black text-lg mt-4 uppercase tracking-wide">
+          繼續下一題
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 關卡完成結算畫面 (Completion Screen) ==================== -->
+    <div id="complete-overlay" class="hidden absolute inset-0 bg-white z-40 flex flex-col items-center justify-between px-6 pt-6 safe-pb-lg text-center">
+      <div class="mt-6 flex flex-col items-center">
+        <div class="text-7xl mb-3 animate-bounce">🏆</div>
+        <h2 class="text-3xl font-black text-amber-500">關卡完成！</h2>
+        <p id="complete-subtitle" class="text-slate-500 font-bold text-sm mt-1">你已經學會了基礎泰文打招呼！</p>
+      </div>
+
+      <!-- 成績統計卡片 -->
+      <div class="w-full grid grid-cols-2 gap-4 my-4">
+        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col items-center">
+          <span class="text-xs font-black text-amber-600 uppercase">獲得經驗值</span>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="text-2xl">⚡</span>
+            <span id="complete-xp" class="text-2xl font-black text-amber-500">+25 XP</span>
+          </div>
+        </div>
+        <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col items-center">
+          <span class="text-xs font-black text-emerald-600 uppercase">答題正確率</span>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="text-2xl">🎯</span>
+            <span id="complete-accuracy" class="text-2xl font-black text-emerald-500">100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本關解鎖新單字預覽 -->
+      <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 text-left max-h-44 overflow-y-auto no-scrollbar">
+        <div class="text-xs font-black text-slate-400 uppercase mb-2">已收錄至單字複習本</div>
+        <div id="complete-words-list" class="space-y-2"></div>
+      </div>
+
+      <button onclick="finishLessonAndReturn()" class="duo-btn duo-btn-green w-full py-4 rounded-2xl font-black text-lg tracking-wide">
+        領取獎勵並返回地圖
+      </button>
+    </div>
+
+    <!-- ==================== 補充愛心 / 確認退出 彈窗 Modal ==================== -->
+    <div id="custom-modal" class="hidden absolute inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-[340px] text-center shadow-2xl">
+        <div id="modal-emoji" class="text-5xl mb-3">❤️</div>
+        <h3 id="modal-title" class="text-xl font-black text-slate-800">需要補充愛心嗎？</h3>
+        <p id="modal-desc" class="text-sm text-slate-500 font-bold mt-2 leading-relaxed">
+          學習泰文難免會出錯，點擊下方按鈕免費補滿 5 顆愛心繼續挑戰！
+        </p>
+        <div class="mt-5 space-y-2.5">
+          <button id="modal-confirm-btn" class="duo-btn duo-btn-green w-full py-3 rounded-2xl font-black text-base">
+            免費補滿 5 顆愛心
+          </button>
+          <button onclick="closeCustomModal()" class="duo-btn duo-btn-white w-full py-3 rounded-2xl font-black text-base">
+            先不用，謝謝
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 加入手機主畫面 (PWA) 教學彈窗 ==================== -->
+    <div id="install-modal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-[380px] shadow-2xl safe-pb-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-3xl">📲</span>
+            <h3 class="text-lg font-black text-slate-800">將「泰好學」加入手機桌面</h3>
+          </div>
+          <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black">✕</button>
+        </div>
+        <p class="text-xs font-bold text-slate-500 leading-relaxed mb-4">
+          加入主畫面後，就能像原生 App 一樣全螢幕開啟、不顯示瀏覽器網址列，隨時隨地練泰文！
+        </p>
+
+        <div class="space-y-3 text-left">
+          <!-- iOS Safari 教學 -->
+          <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="font-black text-sky-800 text-sm flex items-center gap-1.5">
+              <span>🍎</span>
+              <span>iPhone / iPad (Safari 瀏覽器)</span>
+            </div>
+            <ol class="text-xs font-bold text-sky-900/80 mt-1.5 space-y-1 list-decimal list-inside">
+              <li>點擊瀏覽器下方工具列的 <strong>「分享」按鈕 (⬆️)</strong></li>
+              <li>往下滑動選單，點擊 <strong>「加入主畫面」</strong></li>
+              <li>點擊右上角 <strong>「新增」</strong> 即可完成！</li>
+            </ol>
+          </div>
+
+          <!-- Android Chrome 教學 -->
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="font-black text-emerald-800 text-sm flex items-center gap-1.5">
+              <span>🤖</span>
+              <span>Android 手機 (Chrome 瀏覽器)</span>
+            </div>
+            <ol class="text-xs font-bold text-emerald-900/80 mt-1.5 space-y-1 list-decimal list-inside">
+              <li>點擊右上角的 <strong>「⋮」選單按鈕</strong></li>
+              <li>選擇 <strong>「安裝應用程式」</strong> 或 <strong>「加到主畫面」</strong></li>
+              <li>按下確認，桌面就會出現「泰好學」圖示！</li>
+            </ol>
+          </div>
+        </div>
+
+        <button onclick="closeInstallModal()" class="duo-btn duo-btn-green w-full py-3 rounded-2xl font-black text-base mt-5">
+          我知道了！
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. 動態注入 PWA Web App Manifest 與 Apple Touch Icon (支援加入手機桌面)
+    // =========================================================================
+    (function setupPWAManifest() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#58cc02"/><text x="50%" y="56%" font-size="280" text-anchor="middle" dominant-baseline="middle">🐘</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        // 設定 Apple Touch Icon
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        // 動態產生 Manifest JSON Blob
+        const manifest = {
+          name: '泰好學 ThaiLingo - 零基礎泰文學習',
+          short_name: '泰好學',
+          description: '專為零基礎設計的多鄰國風格泰文互動學習 App',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#ffffff',
+          theme_color: '#58cc02',
+          orientation: 'portrait',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('PWA Manifest 初始化略過:', e);
+      }
+    })();
+
+    // =========================================================================
+    // 1. 泰文課程資料庫 (零基礎 3 大核心關卡 + 中文諧音輔助 + 殺價實用句)
+    // =========================================================================
+    const LESSONS_DATA = [
+      {
+        id: 1,
+        title: "泰文打招呼與禮貌用語",
+        subtitle: "基礎必備 • 學會說你好與謝謝",
+        icon: "🙏",
+        color: "bg-[#58cc02]",
+        shadowColor: "#46a302",
+        xpReward: 25,
+        vocab: [
+          { thai: "สวัสดี", phonetic: "sa-wat-dee", homophone: "三碗豬腳 (沙哇滴)", zh: "你好", emoji: "👋", tip: "不管早上、下午或晚上，泰文打招呼都可以說「สวัสดี (sa-wat-dee)」喔！" },
+          { thai: "ครับ", phonetic: "khrap", homophone: "卡拉普 (短促)", zh: "敬語尾助詞（男生用）", emoji: "👦", tip: "男生說話時，習慣在句尾加上「ครับ (khrap)」，代表禮貌與尊重，類似「～喔 / ～呢」。" },
+          { thai: "ค่ะ", phonetic: "khâ", homophone: "卡 (下降音)", zh: "敬語尾助詞（女生用）", emoji: "👧", tip: "女生說話時，在肯定句或打招呼句尾加上「ค่ะ (khâ)」；若是問句則會變成音調上揚的 คะ (khá)。" },
+          { thai: "ขอบคุณ", phonetic: "khɔ̀ɔp-khun", homophone: "擴昆", zh: "謝謝", emoji: "🙏", tip: "說謝謝時，男生說「ขอบคุณครับ」，女生說「ขอบคุณค่ะ」，搭配雙手合十更有禮貌！" },
+          { thai: "ไม่เป็นไร", phonetic: "mâi pen rai", homophone: "賣邊來", zh: "沒關係 / 不客氣", emoji: "😊", tip: "泰國人最常掛在嘴邊的暖心金句！別人跟你說謝謝或道歉時，都可以笑著說「ไม่เป็นไร」。" }
+        ],
+        questions: [
+          {
+            type: "flashcard",
+            prompt: "認識新單字！點擊喇叭聽正常與慢速發音",
+            thai: "สวัสดี",
+            phonetic: "sa-wat-dee",
+            homophone: "沙哇滴 (三碗豬腳)",
+            meaning: "你好",
+            emoji: "👋",
+            targetWord: "สวัสดี",
+            tip: "泰文最萬用的問候語！搭配雙手合十（Wai）就是最道地的泰式打招呼。"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "聽發音或看泰文，選出正確的意思",
+            thai: "ขอบคุณ",
+            phonetic: "khɔ̀ɔp-khun (擴昆)",
+            audioText: "ขอบคุณ",
+            targetWord: "ขอบคุณ",
+            options: [
+              { text: "謝謝", emoji: "🙏", correct: true },
+              { text: "你好", emoji: "👋", correct: false },
+              { text: "沒關係", emoji: "😊", correct: false },
+              { text: "再見", emoji: "🚶", correct: false }
+            ],
+            tip: "「ขอบคุณ (khɔ̀ɔp-khun)」是謝謝的意思，記得男生加 ครับ、女生加 ค่ะ 喔！"
+          },
+          {
+            type: "word_bank",
+            prompt: "請拼出：「你好（女生說）」",
+            hint: "提示：你好 + 女生禮貌尾助詞",
+            audioText: "สวัสดีค่ะ",
+            targetWord: "ค่ะ",
+            words: ["สวัสดี", "ค่ะ", "ครับ", "ขอบคุณ"],
+            correctSequence: ["สวัสดี", "ค่ะ"],
+            tip: "女生說你好是「สวัสดีค่ะ (sa-wat-dee khâ)」，如果是男生則說「สวัสดีครับ」。"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "當別人對你說「ขอบคุณ (謝謝)」，你可以怎麼回答？",
+            thai: "ไม่เป็นไร",
+            phonetic: "mâi pen rai (賣邊來)",
+            audioText: "ไม่เป็นไร",
+            targetWord: "ไม่เป็นไร",
+            options: [
+              { text: "沒關係 / 不客氣", emoji: "😄", correct: true },
+              { text: "多少錢", emoji: "💰", correct: false },
+              { text: "我叫...", emoji: "🪪", correct: false },
+              { text: "很好吃", emoji: "🍜", correct: false }
+            ],
+            tip: "「ไม่เป็นไร (mâi pen rai)」既是「不客氣」，也是「沒關係、別在意」的意思，展現泰國人的隨和精神！"
+          },
+          {
+            type: "matching",
+            prompt: "配對連連看：點擊左右兩邊配對",
+            pairs: [
+              { id: "p1", left: "สวัสดี", right: "你好 (sa-wat-dee)" },
+              { id: "p2", left: "ขอบคุณ", right: "謝謝 (khɔ̀ɔp-khun)" },
+              { id: "p3", left: "ครับ", right: "男生敬語 (khrap)" },
+              { id: "p4", left: "ค่ะ", right: "女生敬語 (khâ)" }
+            ],
+            tip: "太厲害了！你已經掌握泰文最核心的四大禮貌用語囉！"
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "基礎自我介紹與數字 1-3",
+        subtitle: "交朋友必學 • 介紹名字與基本數字",
+        icon: "🪪",
+        color: "bg-[#1cb0f6]",
+        shadowColor: "#1899d6",
+        xpReward: 30,
+        vocab: [
+          { thai: "ผม", phonetic: "phǒm", homophone: "彭 (上揚音)", zh: "我（男生自稱）", emoji: "🙋‍♂️", tip: "泰文的「我」有分性別！男生自稱用「ผม (phǒm)」。" },
+          { thai: "ฉัน", phonetic: "chǎn", homophone: "產 (上揚音)", zh: "我（女生/通用自稱）", emoji: "🙋‍♀️", tip: "女生通常用「ฉัน (chǎn)」或更口語親切的「หนู (nǔu)」自稱。" },
+          { thai: "ชื่อ", phonetic: "chûue", homophone: "趣 (下降音)", zh: "名字 / 叫做", emoji: "🏷️", tip: "自我介紹句型非常簡單：ผม/ฉัน + ชื่อ + [你的名字]！" },
+          { thai: "หนึ่ง", phonetic: "nùeng", homophone: "能 (低沉音)", zh: "數字 1", emoji: "1️⃣", tip: "泰文數字 1 唸作「หนึ่ง (nùeng)」，在點餐說「要一份」時超常用！" },
+          { thai: "สอง", phonetic: "sɔ̌ɔng", homophone: "雙 (上揚音)", zh: "數字 2", emoji: "2️⃣", tip: "泰文數字 2 唸作「สอง (sɔ̌ɔng)」，聽起來有點像中文的「雙」。" },
+          { thai: "สาม", phonetic: "sǎam", homophone: "三 (上揚音)", zh: "數字 3", emoji: "3️⃣", tip: "泰文數字 3 唸作「สาม (sǎam)」，跟廣東話的「三 (saam)」發音幾乎一模一樣！" }
+        ],
+        questions: [
+          {
+            type: "flashcard",
+            prompt: "認識新單字！泰文的「名字」怎麼說？",
+            thai: "ชื่อ",
+            phonetic: "chûue",
+            homophone: "趣 (下降音)",
+            meaning: "名字 / 叫做",
+            emoji: "🏷️",
+            targetWord: "ชื่อ",
+            tip: "泰文語序跟中文一樣！例如「我叫 Alex」就是「ผมชื่อ Alex (phǒm chûue Alex)」。"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "聽發音，這個數字是多少？",
+            thai: "สาม",
+            phonetic: "sǎam (三)",
+            audioText: "สาม",
+            targetWord: "สาม",
+            options: [
+              { text: "數字 3", emoji: "3️⃣", correct: true },
+              { text: "數字 1", emoji: "1️⃣", correct: false },
+              { text: "數字 2", emoji: "2️⃣", correct: false },
+              { text: "數字 5", emoji: "5️⃣", correct: false }
+            ],
+            tip: "「หนึ่ง (1)、สอง (2)、สาม (3)」，สาม 的發音跟台語或粵語的「三」很像，超好記！"
+          },
+          {
+            type: "word_bank",
+            prompt: "請拼出：「你好，我叫 Lisa（女生說）」",
+            hint: "提示：你好 + 我(女生) + 名字 + Lisa",
+            audioText: "สวัสดี ฉันชื่อ Lisa",
+            targetWord: "ฉัน",
+            words: ["สวัสดี", "ฉัน", "ผม", "ชื่อ", "Lisa"],
+            correctSequence: ["สวัสดี", "ฉัน", "ชื่อ", "Lisa"],
+            tip: "女生說「สวัสดี ฉันชื่อ Lisa」，如果是男生則把「ฉัน」換成「ผม」！"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "哪一個詞是「男生專用」的「我」？",
+            thai: "ผม",
+            phonetic: "phǒm (彭)",
+            audioText: "ผม",
+            targetWord: "ผม",
+            options: [
+              { text: "ผม (phǒm)", emoji: "🙋‍♂️", correct: true },
+              { text: "ฉัน (chǎn)", emoji: "🙋‍♀️", correct: false },
+              { text: "ชื่อ (chûue)", emoji: "🏷️", correct: false },
+              { text: "หนึ่ง (nùeng)", emoji: "1️⃣", correct: false }
+            ],
+            tip: "「ผม (phǒm)」原本也有「頭髮」的意思，作為代名詞時是男生的「我」。"
+          },
+          {
+            type: "matching",
+            prompt: "數字與代名詞配對連連看",
+            pairs: [
+              { id: "n1", left: "หนึ่ง", right: "數字 1 (nùeng)" },
+              { id: "n2", left: "สอง", right: "數字 2 (sɔ̌ɔng)" },
+              { id: "n3", left: "สาม", right: "數字 3 (sǎam)" },
+              { id: "n4", left: "ชื่อ", right: "名字 (chûue)" }
+            ],
+            tip: "恭喜你！現在去泰國已經會自我介紹跟比出 1、2、3 囉！"
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "旅遊點餐與殺價必備",
+        subtitle: "夜市血拚超實用 • 吃貨與購物必學",
+        icon: "🍜",
+        color: "bg-[#ce82ff]",
+        shadowColor: "#a560d6",
+        xpReward: 35,
+        vocab: [
+          { thai: "อร่อย", phonetic: "a-rɔ̀i", homophone: "啊囉以", zh: "好吃", emoji: "😋", tip: "在泰國夜市吃到美食時，跟老闆比個讚說「อร่อยมาก (a-rɔ̀i mâak 非常好吃)」，老闆會超開心！" },
+          { thai: "ไม่เผ็ด", phonetic: "mâi phèt", homophone: "賣佩", zh: "不辣", emoji: "🌶️", tip: "不敢吃太辣的朋友必學！點餐時說「ไม่เผ็ด (mâi phèt)」，就能安心享用泰式料理。" },
+          { thai: "เท่าไหร่", phonetic: "thâo-rài", homophone: "套來", zh: "多少錢？", emoji: "💰", tip: "逛街買東西指著商品問「เท่าไหร่ครับ/ค่ะ？」，就是「請問這個多少錢？」" },
+          { thai: "ลดได้ไหม", phonetic: "lót dâi mǎi", homophone: "羅呆買", zh: "可以算便宜一點嗎？", emoji: "🏷️", tip: "泰國市集殺價神句！「ลด (lót)」是減少、打折，「ได้ไหม (dâi mǎi)」是可以嗎，笑著說成功率超高！" }
+        ],
+        questions: [
+          {
+            type: "flashcard",
+            prompt: "吃貨必學第一名！點擊聽發音",
+            thai: "อร่อย",
+            phonetic: "a-rɔ̀i",
+            homophone: "啊囉以",
+            meaning: "好吃 / 美味",
+            emoji: "😋",
+            targetWord: "อร่อย",
+            tip: "發音類似「啊-囉-以 (a-rɔ̀i)」，記得中間有個小彈舌或捲舌音 r 喔！"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "逛泰國夜市想問老闆「多少錢？」，要說哪一句？",
+            thai: "เท่าไหร่",
+            phonetic: "thâo-rài (套來)",
+            audioText: "เท่าไหร่",
+            targetWord: "เท่าไหร่",
+            options: [
+              { text: "เท่าไหร่ (thâo-rài)", emoji: "💰", correct: true },
+              { text: "อร่อย (a-rɔ̀i)", emoji: "😋", correct: false },
+              { text: "ไม่เป็นไร (mâi pen rai)", emoji: "😊", correct: false },
+              { text: "สวัสดี (sa-wat-dee)", emoji: "👋", correct: false }
+            ],
+            tip: "「เท่าไหร่ (thâo-rài)」就是「多少」的意思，加上 ครับ 或 ค่ะ 更有禮貌！"
+          },
+          {
+            type: "word_bank",
+            prompt: "請拼出：「不辣（跟老闆點餐說）」",
+            hint: "提示：不 (ไม่) + 辣 (เผ็ด)",
+            audioText: "ไม่เผ็ด",
+            targetWord: "ไม่เผ็ด",
+            words: ["ไม่", "เผ็ด", "อร่อย", "ลด", "เท่าไหร่"],
+            correctSequence: ["ไม่", "เผ็ด"],
+            tip: "「ไม่ (mâi)」放在形容詞前面就是「不...」的意思！所以「ไม่เผ็ด」= 不辣，「ไม่อร่อย」= 不好吃。"
+          },
+          {
+            type: "multiple_choice",
+            prompt: "在洽圖洽市集想殺價，笑著對老闆說「ลดได้ไหม」是什麼意思？",
+            thai: "ลดได้ไหม",
+            phonetic: "lót dâi mǎi (羅呆買)",
+            audioText: "ลดได้ไหม",
+            targetWord: "ลดได้ไหม",
+            options: [
+              { text: "可以算便宜一點嗎？", emoji: "🏷️", correct: true },
+              { text: "請問洗手間在哪裡？", emoji: "🚻", correct: false },
+              { text: "我要打包帶走", emoji: "🥡", correct: false },
+              { text: "這個非常辣", emoji: "🔥", correct: false }
+            ],
+            tip: "「ลดได้ไหม (lót dâi mǎi)」是旅遊殺價必備金句，記得面帶微笑加上 ครับ / ค่ะ 喔！"
+          },
+          {
+            type: "matching",
+            prompt: "旅遊美食與購物單字終極配對！",
+            pairs: [
+              { id: "f1", left: "อร่อย", right: "好吃 (a-rɔ̀i)" },
+              { id: "f2", left: "ไม่เผ็ด", right: "不辣 (mâi phèt)" },
+              { id: "f3", left: "เท่าไหร่", right: "多少錢 (thâo-rài)" },
+              { id: "f4", left: "ลดได้ไหม", right: "可便宜一點嗎 (lót dâi mǎi)" }
+            ],
+            tip: "太神啦！你已經完成所有零基礎入門關卡，準備好出發去泰國了！"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. 應用程式狀態管理 (含 localStorage 持久化、每日目標與錯題紀錄)
+    // =========================================================================
+    const DEFAULT_STATE = {
+      xp: 0,
+      dailyXp: 0,
+      lastStudyDate: new Date().toDateString(),
+      streak: 1,
+      hearts: 5,
+      completedLessons: [], // 儲存已通關的 lesson id，例如 [1]
+      unlockedVocab: [],    // 儲存已學過的單字物件
+      weakWords: []         // 儲存答錯過需要加強的泰文字串
+    };
+
+    let userState = loadState();
+    let currentTab = 'learn';
+    let currentAlphabetCategory = 'consonants';
+    let selectedAlphabetItem = ALPHABET_DATA.consonants[0];
+    let vocabFilter = 'all';      // 'all' | 'weak'
+    let vocabQuizMode = false;    // 是否隱藏中文自我測驗
+
+    // 進行中關卡狀態
+    let activeLesson = null;
+    let currentQuestionIndex = 0;
+    let lessonMistakes = 0;
+    let currentCombo = 0;
+
+    // 題型互動暫存狀態
+    let selectedChoiceIndex = null;
+    let selectedWordBankIndices = [];
+    let matchingSelectedLeft = null;
+    let matchingSelectedRight = null;
+    let matchedPairIds = [];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('thailingo_state_v1');
+        if (saved) {
+          const parsed = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+          // 檢查是否跨日，重置今日經驗進度
+          const today = new Date().toDateString();
+          if (parsed.lastStudyDate !== today) {
+            parsed.dailyXp = 0;
+            parsed.lastStudyDate = today;
+          }
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('無法讀取 localStorage:', e);
+      }
+      return { ...DEFAULT_STATE };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('thailingo_state_v1', JSON.stringify(userState));
+      } catch (e) {
+        console.warn('無法寫入 localStorage:', e);
+      }
+      updateTopStatsUI();
+    }
+
+    // 手機震動回饋輔助函式
+    function triggerHaptic(pattern) {
+      try {
+        if ('vibrate' in navigator) {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) {
+        // 忽略不支援震動之裝置
+      }
+    }
+
+    // =========================================================================
+    // 4. 語音朗讀 (Web Speech API th-TH 支援正常/慢速烏龜) 與遊戲音效
+    // =========================================================================
+    // 泰語發音朗讀函式 (rate: 0.85 正常清晰語速 / 0.5 慢速烏龜語速)
+    function speakThai(text, buttonEl = null, rate = 0.85) {
+      playSoundEffect('pop');
+      triggerHaptic(15);
+      if (buttonEl) {
+        buttonEl.classList.add('scale-90');
+        setTimeout(() => buttonEl.classList.remove('scale-90'), 150);
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'th-TH';
+        utterance.rate = rate;
+        
+        // 嘗試尋找系統內建泰語語音包
+        const voices = window.speechSynthesis.getVoices();
+        const thaiVoice = voices.find(v => v.lang.includes('th'));
+        if (thaiVoice) {
+          utterance.voice = thaiVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('🔊', `已模擬播放「${text}」發音（若無聲音請開啟手機媒體音量）`);
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } else {
+        showToast('💡', `您的瀏覽器不支援語音朗讀，請參考下方羅馬拼音與中文諧音！`);
+      }
+    }
+
+    function playSoundEffect(type) {
+      try {
+        initAudio();
+        if (!synth) return;
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const now = Tone.now();
+        if (type === 'correct') {
+          synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+          synth.triggerAttackRelease(["C6"], "8n", now + 0.12);
+        } else if (type === 'wrong') {
+          synth.triggerAttackRelease(["E3", "Bb2"], "8n", now);
+        } else if (type === 'pop') {
+          synth.triggerAttackRelease(["G5"], "32n", now);
+        } else if (type === 'win') {
+          synth.triggerAttackRelease(["C5"], "16n", now);
+          synth.triggerAttackRelease(["E5"], "16n", now + 0.1);
+          synth.triggerAttackRelease(["G5"], "16n", now + 0.2);
+          synth.triggerAttackRelease(["C6"], "4n", now + 0.3);
+        }
+      } catch (e) {
+        // 忽略音效播放限制錯誤
+      }
+    }
+
+    // 泰語發音朗讀函式
+    function speakThai(text, buttonEl = null) {
+      playSoundEffect('pop');
+      if (buttonEl) {
+        buttonEl.classList.add('scale-90');
+        setTimeout(() => buttonEl.classList.remove('scale-90'), 150);
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'th-TH';
+        utterance.rate = 0.85; // 稍慢語速，最適合零基礎初學者聽清楚聲調
+        
+        // 嘗試尋找系統內建泰語語音包
+        const voices = window.speechSynthesis.getVoices();
+        const thaiVoice = voices.find(v => v.lang.includes('th'));
+        if (thaiVoice) {
+          utterance.voice = thaiVoice;
+        }
+
+        utterance.onerror = () => {
+          showToast('🔊', `已模擬播放「${text}」發音（若無聲音請開啟手機媒體音量）`);
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } else {
+        showToast('💡', `您的瀏覽器不支援語音朗讀，請參考下方羅馬拼音發音！`);
+      }
+    }
+
+    // 預載語音清單
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    // 頂部 Toast 訊息提示 (取代 alert)
+    let toastTimeout = null;
+    function showToast(icon, msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 5. 主畫面與學習路徑渲染 (S 型路線 + 吉祥物小象/小青蛙)
+    // =========================================================================
+    function updateTopStatsUI() {
+      document.getElementById('stat-streak').textContent = userState.streak;
+      document.getElementById('stat-xp').textContent = userState.xp;
+      document.getElementById('stat-hearts').textContent = userState.hearts;
+      document.getElementById('lesson-hearts').textContent = userState.hearts;
+
+      // 更新每日目標進度條 (目標 30 XP)
+      const dailyTarget = 30;
+      const currentDaily = userState.dailyXp || 0;
+      const pct = Math.min(100, Math.round((currentDaily / dailyTarget) * 100));
+      const goalTextEl = document.getElementById('daily-goal-text');
+      const goalBarEl = document.getElementById('daily-goal-bar');
+      if (goalTextEl && goalBarEl) {
+        goalTextEl.textContent = currentDaily >= dailyTarget
+          ? `🎉 已達成 (${currentDaily}/${dailyTarget} XP)`
+          : `${currentDaily} / ${dailyTarget} XP`;
+        goalBarEl.style.width = `${pct}%`;
+      }
+    }
+
+    function renderLearningPath() {
+      const container = document.getElementById('learning-path-container');
+      container.innerHTML = '';
+
+      // 蛇形偏移位置設計，模擬多鄰國經典 S 型蜿蜒路徑
+      const offsets = ['translate-x-0', '-translate-x-12', 'translate-x-12'];
+      const mascots = [
+        { emoji: '🐘', bubble: 'สวัสดี! 一起學泰文吧！', side: 'right-4 top-8' },
+        { emoji: '🐸', bubble: 'สู้ๆ! 加油！你超棒的！', side: 'left-4 top-10' },
+        { emoji: '🥭', bubble: 'ไปเที่ยวกัน! 準備去泰國！', side: 'right-4 top-8' }
+      ];
+
+      LESSONS_DATA.forEach((lesson, index) => {
+        const isCompleted = userState.completedLessons.includes(lesson.id);
+        const isUnlocked = index === 0 || userState.completedLessons.includes(LESSONS_DATA[index - 1].id);
+        const isCurrent = isUnlocked && !isCompleted;
+
+        const rowWrapper = document.createElement('div');
+        rowWrapper.className = 'relative w-full flex flex-col items-center';
+
+        // 裝飾性吉祥物與泰文鼓勵氣泡 (放在 S 型彎道空白側)
+        const mascot = mascots[index % mascots.length];
+        const mascotEl = document.createElement('div');
+        mascotEl.className = `absolute ${mascot.side} flex flex-col items-center pointer-events-none opacity-90`;
+        mascotEl.innerHTML = `
+          <div class="bg-white border border-slate-200 shadow-sm rounded-xl px-2 py-1 text-[10px] font-black text-slate-600 mb-1 whitespace-nowrap">
+            ${mascot.bubble}
+          </div>
+          <div class="text-3xl drop-shadow-sm">${mascot.emoji}</div>
+        `;
+        rowWrapper.appendChild(mascotEl);
+
+        const nodeWrapper = document.createElement('div');
+        nodeWrapper.className = `relative flex flex-col items-center py-2 ${offsets[index % offsets.length]}`;
+
+        // 連接線 (除了最後一關)
+        if (index < LESSONS_DATA.length - 1) {
+          const connector = document.createElement('div');
+          connector.className = `w-2.5 h-10 rounded-full my-1 ${isCompleted ? 'bg-[#58cc02]' : 'bg-slate-200'}`;
+          setTimeout(() => nodeWrapper.appendChild(connector), 0);
+        }
+
+        // 若為當前可挑戰的最新關卡，上方加上跳動的「開始學習！」氣泡
+        if (isCurrent) {
+          const badge = document.createElement('div');
+          badge.className = 'animate-float mb-2 bg-white border-2 border-slate-200 text-[#58cc02] font-black text-xs px-3.5 py-1.5 rounded-xl shadow-md uppercase tracking-wider relative';
+          badge.innerHTML = `開始學習！<div class="w-2.5 h-2.5 bg-white border-r-2 border-b-2 border-slate-200 rotate-45 absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>`;
+          nodeWrapper.appendChild(badge);
+        }
+
+        // 圓形關卡按鈕
+        const btn = document.createElement('button');
+        btn.disabled = !isUnlocked;
+        
+        let bgClass = 'bg-slate-200 text-slate-400 cursor-not-allowed';
+        let shadowStyle = '0 7px 0 #cbd5e1';
+
+        if (isCompleted) {
+          bgClass = 'bg-[#ffc800] text-white';
+          shadowStyle = '0 7px 0 #e5b400';
+        } else if (isUnlocked) {
+          bgClass = `${lesson.color} text-white`;
+          shadowStyle = `0 7px 0 ${lesson.shadowColor}`;
+        }
+
+        btn.className = `node-btn w-20 h-20 rounded-full flex items-center justify-center text-3xl font-black relative ${bgClass}`;
+        btn.style.boxShadow = shadowStyle;
+        btn.innerHTML = `
+          <span>${isCompleted ? '👑' : (isUnlocked ? lesson.icon : '🔒')}</span>
+          ${isCompleted ? '<span class="absolute -bottom-1 -right-1 bg-emerald-500 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center border-2 border-white">✓</span>' : ''}
+        `;
+
+        btn.onclick = () => startLesson(lesson.id);
+        nodeWrapper.appendChild(btn);
+
+        // 關卡標題卡片
+        const labelCard = document.createElement('div');
+        labelCard.className = `mt-3 text-center max-w-[210px] px-3 py-1.5 rounded-xl ${isUnlocked ? 'bg-slate-50 border border-slate-200' : 'opacity-60'}`;
+        labelCard.innerHTML = `
+          <div class="text-xs font-black text-slate-400">第 ${lesson.id} 關</div>
+          <div class="text-sm font-black text-slate-800">${lesson.title}</div>
+          <div class="text-[11px] font-bold text-slate-500 mt-0.5">${lesson.subtitle}</div>
+        `;
+        nodeWrapper.appendChild(labelCard);
+
+        rowWrapper.appendChild(nodeWrapper);
+        container.appendChild(rowWrapper);
+      });
+    }
+
+    // =========================================================================
+    // 6. 分頁切換與圖鑑/單字本渲染
+    // =========================================================================
+    function switchMainTab(tabName) {
+      currentTab = tabName;
+      ['learn', 'alphabet', 'vocab'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          el.classList.remove('hidden');
+          nav.className = 'flex flex-col items-center py-1 px-4 rounded-2xl bg-sky-50 border-2 border-sky-200 text-sky-600 transition';
+        } else {
+          el.classList.add('hidden');
+          nav.className = 'flex flex-col items-center py-1 px-4 rounded-2xl border-2 border-transparent text-slate-400 hover:text-slate-600 transition';
+        }
+      });
+
+      if (tabName === 'alphabet') renderAlphabetGrid();
+      if (tabName === 'vocab') renderVocabList();
+    }
+
+    function switchAlphabetTab(category) {
+      currentAlphabetCategory = category;
+      const btnCon = document.getElementById('subtab-consonants');
+      const btnVow = document.getElementById('subtab-vowels');
+
+    function setVocabFilter(filter) {
+      vocabFilter = filter;
+      const allBtn = document.getElementById('filter-all-btn');
+      const weakBtn = document.getElementById('filter-weak-btn');
+      if (filter === 'all') {
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-white text-sky-600 shadow-sm transition';
+        weakBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-black text-slate-500 hover:text-slate-700 transition';
+      } else {
+        weakBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-white text-rose-600 shadow-sm transition';
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-black text-slate-500 hover:text-slate-700 transition';
+      }
+      renderVocabList();
+    }
+
+    function toggleVocabQuizMode() {
+      vocabQuizMode = !vocabQuizMode;
+      const btn = document.getElementById('toggle-quiz-mode-btn');
+      if (vocabQuizMode) {
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-black border-2 border-amber-400 bg-amber-50 text-amber-800 flex items-center gap-1 transition';
+        btn.innerHTML = `<span>👁️</span><span>顯示中文意思</span>`;
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-black border-2 border-slate-200 bg-white text-slate-600 flex items-center gap-1 transition';
+        btn.innerHTML = `<span>🙈</span><span>隱藏中文測驗</span>`;
+      }
+      renderVocabList();
+    }
+
+    function renderVocabList() {
+      const listEl = document.getElementById('vocab-list');
+      const countEl = document.getElementById('vocab-count');
+      const weakCountEl = document.getElementById('weak-count');
+
+      countEl.textContent = userState.unlockedVocab.length;
+      const weakList = userState.unlockedVocab.filter(w => (userState.weakWords || []).includes(w.thai));
+      if (weakCountEl) weakCountEl.textContent = weakList.length;
+
+      const displayList = vocabFilter === 'weak' ? weakList : userState.unlockedVocab;
+
+      if (userState.unlockedVocab.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 px-4 bg-white rounded-3xl border-2 border-dashed border-slate-200">
+            <div class="text-5xl mb-3">🌱</div>
+            <h3 class="font-black text-slate-700 text-base">單字本目前還是空的喔！</h3>
+            <p class="text-xs text-slate-500 mt-1">快去「學習」分頁完成第 1 關，學會的泰文單字都會自動收錄在這裡！</p>
+            <button onclick="switchMainTab('learn')" class="duo-btn duo-btn-green mt-4 px-5 py-2.5 rounded-xl font-black text-sm">
+              前往開始學習
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (displayList.length === 0 && vocabFilter === 'weak') {
+        listEl.innerHTML = `
+          <div class="text-center py-12 px-4 bg-white rounded-3xl border-2 border-dashed border-emerald-200">
+            <div class="text-5xl mb-3">🌟</div>
+            <h3 class="font-black text-emerald-700 text-base">太棒了！目前沒有需加強的錯題單字</h3>
+            <p class="text-xs text-slate-500 mt-1">你在關卡中答錯的單字會自動標記在這裡方便重點複習。</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      displayList.forEach((word, idx) => {
+        const isWeak = (userState.weakWords || []).includes(word.thai);
+        const card = document.createElement('div');
+        card.className = `bg-white border-2 ${isWeak ? 'border-rose-200' : 'border-slate-200'} rounded-2xl p-4 flex items-center justify-between shadow-sm`;
+        
+        const meaningHtml = vocabQuizMode
+          ? `<button onclick="this.outerHTML='<div class=\\'text-sm font-black text-emerald-600 mt-0.5\\'>${word.zh}</div>'" class="mt-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-black">點擊偷看中文答案</button>`
+          : `<div class="text-sm font-black text-slate-700 mt-0.5">${word.zh}</div>`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 flex-1">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-2xl shrink-0 relative">
+              ${word.emoji}
+              ${isWeak ? '<span class="absolute -top-1 -right-1 text-xs" title="需加強單字">🔥</span>' : ''}
+            </div>
+            <div class="flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xl font-bold thai-text text-slate-800">${word.thai}</span>
+                <span class="text-xs font-extrabold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md">${word.phonetic}</span>
+                ${word.homophone ? `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">諧音：${word.homophone}</span>` : ''}
+              </div>
+              ${meaningHtml}
+              <div class="text-[11px] text-slate-500 mt-1 leading-snug">${word.tip}</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5 ml-2 shrink-0">
+            <button onclick="speakThai('${word.thai}', this, 0.85)" class="duo-btn duo-btn-blue w-10 h-10 rounded-xl flex items-center justify-center text-base" title="正常語速">
+              🔊
+            </button>
+            <button onclick="speakThai('${word.thai}', this, 0.5)" class="duo-btn duo-btn-white w-10 h-9 rounded-xl flex items-center justify-center text-sm" title="慢速烏龜朗讀">
+              🐢
+            </button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. 互動關卡引擎 (Start Lesson / Render Questions / Check Answers)
+    // =========================================================================
+    function startLesson(lessonId) {
+      if (userState.hearts <= 0) {
+        openHeartModal();
+        return;
+      }
+
+      activeLesson = LESSONS_DATA.find(l => l.id === lessonId);
+      if (!activeLesson) return;
+
+      currentQuestionIndex = 0;
+      lessonMistakes = 0;
+      currentCombo = 0;
+
+      document.getElementById('lesson-overlay').classList.remove('hidden');
+      document.getElementById('feedback-sheet').classList.add('hidden');
+      updateTopStatsUI();
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const q = activeLesson.questions[currentQuestionIndex];
+      const container = document.getElementById('question-container');
+      const checkBtn = document.getElementById('check-answer-btn');
+      const feedbackSheet = document.getElementById('feedback-sheet');
+      const badge = document.getElementById('question-type-badge');
+      const comboBadge = document.getElementById('combo-badge');
+
+      // 更新進度條
+      const progressPct = (currentQuestionIndex / activeLesson.questions.length) * 100;
+      document.getElementById('lesson-progress-bar').style.width = `${progressPct}%`;
+
+      // 連擊顯示
+      if (currentCombo >= 2) {
+        comboBadge.textContent = `🔥 連對 ${currentCombo} 題！`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+
+      // 重置題型作答狀態
+      feedbackSheet.classList.add('hidden');
+      selectedChoiceIndex = null;
+      selectedWordBankIndices = [];
+      matchingSelectedLeft = null;
+      matchingSelectedRight = null;
+      matchedPairIds = [];
+
+      // 預設檢查按鈕狀態
+      checkBtn.classList.remove('hidden');
+      checkBtn.disabled = true;
+      checkBtn.className = 'duo-btn duo-btn-disabled w-full py-3.5 rounded-2xl font-black text-lg tracking-wide uppercase';
+      checkBtn.textContent = '檢查答案';
+
+      // 根據題型渲染介面
+      if (q.type === 'flashcard') {
+        badge.textContent = '✨ 新單字記憶卡';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full';
+        
+        // 記憶卡無需作答，直接可點「我記住了！」
+        checkBtn.disabled = false;
+        checkBtn.className = 'duo-btn duo-btn-green w-full py-3.5 rounded-2xl font-black text-lg tracking-wide';
+        checkBtn.textContent = '我記住了！繼續';
+
+        container.innerHTML = `
+          <div class="flex flex-col items-center justify-center my-auto py-2">
+            <h2 class="text-lg font-black text-slate-700 text-center mb-3">${q.prompt}</h2>
+            
+            <div class="w-full bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-md flex flex-col items-center text-center relative">
+              <div class="text-5xl mb-2">${q.emoji}</div>
+              <div class="text-4xl font-bold thai-text text-slate-800 tracking-wide">${q.thai}</div>
+              <div class="flex flex-wrap justify-center gap-1.5 mt-2">
+                <span class="text-sm font-extrabold text-sky-600 bg-sky-50 px-3 py-0.5 rounded-full">${q.phonetic}</span>
+                ${q.homophone ? `<span class="text-sm font-extrabold text-amber-700 bg-amber-50 px-3 py-0.5 rounded-full">諧音：${q.homophone}</span>` : ''}
+              </div>
+              <div class="text-2xl font-black text-slate-800 mt-2.5">${q.meaning}</div>
+
+              <div class="flex items-center gap-2.5 mt-4 w-full justify-center">
+                <button onclick="speakThai('${q.thai}', this, 0.85)" class="duo-btn duo-btn-blue px-5 py-3 rounded-2xl font-black text-sm flex items-center gap-2">
+                  <span class="text-lg">🔊</span>
+                  <span>正常發音</span>
+                </button>
+                <button onclick="speakThai('${q.thai}', this, 0.5)" class="duo-btn duo-btn-white px-4 py-3 rounded-2xl font-black text-sm flex items-center gap-1.5" title="慢速聽清楚聲調">
+                  <span class="text-lg">🐢</span>
+                  <span>慢速</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="w-full mt-3.5 bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-900 leading-relaxed">
+              💡 <strong>零基礎小撇步：</strong>${q.tip}
+            </div>
+          </div>
+        `;
+        // 自動播放一次發音幫助記憶
+        setTimeout(() => speakThai(q.thai), 300);
+
+      } else if (q.type === 'multiple_choice') {
+        badge.textContent = '🎧 聽力與字義四選一';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full';
+
+        container.innerHTML = `
+          <div class="flex flex-col h-full justify-between py-1">
+            <div>
+              <h2 class="text-lg font-black text-slate-800 mb-3">${q.prompt}</h2>
+              <!-- 題目泰文與正常/慢速喇叭卡 -->
+              <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <button onclick="speakThai('${q.audioText}', this, 0.85)" class="duo-btn duo-btn-blue w-13 h-13 p-3 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+                    🔊
+                  </button>
+                  <div>
+                    <div class="text-2xl font-bold thai-text text-slate-800">${q.thai}</div>
+                    <div class="text-xs font-extrabold text-slate-500 mt-0.5">${q.phonetic}</div>
+                  </div>
+                </div>
+                <button onclick="speakThai('${q.audioText}', this, 0.5)" class="duo-btn duo-btn-white px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 shrink-0" title="慢速烏龜朗讀">
+                  <span>🐢</span>
+                  <span>慢速</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 四選一選項 -->
+            <div id="mc-options-list" class="space-y-2.5 my-auto pt-4">
+              ${q.options.map((opt, idx) => `
+                <button onclick="selectMultipleChoice(${idx})" id="mc-opt-${idx}" class="duo-btn duo-btn-white w-full p-3.5 rounded-2xl flex items-center gap-3 text-left">
+                  <span class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${opt.emoji}</span>
+                  <span class="font-black text-base flex-1">${opt.text}</span>
+                  <span class="text-xs font-extrabold text-slate-400 border border-slate-200 px-2 py-0.5 rounded-lg">${idx + 1}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        setTimeout(() => speakThai(q.audioText), 300);
+
+      } else if (q.type === 'word_bank') {
+        badge.textContent = '🧩 泰文單字積木組句';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full';
+
+        // 打亂詞彙庫順序
+        q._shuffledWords = [...q.words].sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+          <div class="flex flex-col h-full justify-between py-1">
+            <div>
+              <h2 class="text-lg font-black text-slate-800">${q.prompt}</h2>
+              <p class="text-xs font-bold text-slate-500 mt-1">${q.hint}</p>
+
+              <!-- 可愛角色對話框 + 正常/慢速朗讀 -->
+              <div class="flex items-center gap-2 mt-3">
+                <div class="text-4xl">🐘</div>
+                <button onclick="speakThai('${q.audioText}', this, 0.85)" class="bg-sky-50 border-2 border-sky-200 rounded-2xl px-3.5 py-2.5 flex items-center gap-1.5 text-sky-700 font-black text-xs active:scale-95 transition">
+                  <span>🔊</span>
+                  <span>聽目標句子</span>
+                </button>
+                <button onclick="speakThai('${q.audioText}', this, 0.5)" class="bg-white border-2 border-slate-200 rounded-2xl px-3 py-2.5 flex items-center gap-1 text-slate-600 font-black text-xs active:scale-95 transition">
+                  <span>🐢</span>
+                  <span>慢速</span>
+                </button>
+              </div>
+
+              <!-- 作答拼接區 (橫線格) -->
+              <div id="wb-answer-slot" class="mt-4 min-h-[68px] p-3 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl flex flex-wrap gap-2 items-center">
+                <span class="text-xs font-bold text-slate-400">點擊下方泰文方塊組成句子...</span>
+              </div>
+            </div>
+
+            <!-- 底部詞彙選擇庫 -->
+            <div id="wb-bank-slot" class="flex flex-wrap justify-center gap-2.5 py-4">
+              ${q._shuffledWords.map((word, idx) => `
+                <button onclick="toggleWordBankItem(${idx})" id="wb-word-${idx}" class="duo-btn duo-btn-white px-4 py-2.5 rounded-2xl text-xl font-bold thai-text">
+                  ${word}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+      } else if (q.type === 'matching') {
+        badge.textContent = '⚡ 配對連連看';
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full';
+        
+        // 配對題在全部配對完成後自動通關，隱藏底部檢查鈕
+        checkBtn.classList.add('hidden');
+
+        const leftItems = [...q.pairs].sort(() => Math.random() - 0.5);
+        const rightItems = [...q.pairs].sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+          <div class="flex flex-col h-full justify-between py-1">
+            <div>
+              <h2 class="text-lg font-black text-slate-800">${q.prompt}</h2>
+              <p class="text-xs font-bold text-slate-500 mt-1">點擊左邊的泰文（會自動發音），再點擊右邊對應的中文意思！</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 my-auto py-3">
+              <!-- 左排：泰文 -->
+              <div class="space-y-3" id="match-left-col">
+                ${leftItems.map(item => `
+                  <button onclick="selectMatchItem('left', '${item.id}', '${item.left}')" id="match-left-${item.id}" class="duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xl font-bold thai-text text-center">
+                    ${item.left}
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- 右排：中文與拼音 -->
+              <div class="space-y-3" id="match-right-col">
+                ${rightItems.map(item => `
+                  <button onclick="selectMatchItem('right', '${item.id}', '')" id="match-right-${item.id}" class="duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xs font-black text-center leading-tight min-h-[64px] flex items-center justify-center">
+                    ${item.right}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // --- 題型 2：四選一邏輯 ---
+    function selectMultipleChoice(idx) {
+      playSoundEffect('pop');
+      selectedChoiceIndex = idx;
+      const q = activeLesson.questions[currentQuestionIndex];
+
+      q.options.forEach((_, i) => {
+        const btn = document.getElementById(`mc-opt-${i}`);
+        if (i === idx) {
+          btn.className = 'duo-btn duo-btn-selected w-full p-3.5 rounded-2xl flex items-center gap-3 text-left';
+        } else {
+          btn.className = 'duo-btn duo-btn-white w-full p-3.5 rounded-2xl flex items-center gap-3 text-left';
+        }
+      });
+
+      enableCheckButton();
+    }
+
+    // --- 題型 3：單字組句邏輯 ---
+    function toggleWordBankItem(wordIdx) {
+      playSoundEffect('pop');
+      const q = activeLesson.questions[currentQuestionIndex];
+      const wordText = q._shuffledWords[wordIdx];
+      speakThai(wordText);
+
+      const pos = selectedWordBankIndices.indexOf(wordIdx);
+      if (pos === -1) {
+        selectedWordBankIndices.push(wordIdx);
+      } else {
+        selectedWordBankIndices.splice(pos, 1);
+      }
+
+      renderWordBankSlots();
+    }
+
+    function renderWordBankSlots() {
+      const q = activeLesson.questions[currentQuestionIndex];
+      const answerSlot = document.getElementById('wb-answer-slot');
+
+      if (selectedWordBankIndices.length === 0) {
+        answerSlot.innerHTML = `<span class="text-xs font-bold text-slate-400">點擊下方泰文方塊組成句子...</span>`;
+        disableCheckButton();
+      } else {
+        answerSlot.innerHTML = selectedWordBankIndices.map(idx => `
+          <button onclick="toggleWordBankItem(${idx})" class="duo-btn duo-btn-selected px-3.5 py-2 rounded-xl text-lg font-bold thai-text">
+            ${q._shuffledWords[idx]}
+          </button>
+        `).join('');
+        enableCheckButton();
+      }
+
+      // 更新下方詞彙庫按鈕外觀
+      q._shuffledWords.forEach((_, idx) => {
+        const btn = document.getElementById(`wb-word-${idx}`);
+        if (selectedWordBankIndices.includes(idx)) {
+          btn.className = 'duo-btn duo-btn-disabled px-4 py-2.5 rounded-2xl text-xl font-bold thai-text';
+          btn.disabled = true;
+        } else {
+          btn.className = 'duo-btn duo-btn-white px-4 py-2.5 rounded-2xl text-xl font-bold thai-text';
+          btn.disabled = false;
+        }
+      });
+    }
+
+    // --- 題型 4：配對連連看邏輯 ---
+    function selectMatchItem(side, pairId, thaiText) {
+      if (matchedPairIds.includes(pairId)) return;
+
+      if (side === 'left') {
+        speakThai(thaiText);
+        matchingSelectedLeft = pairId;
+      } else {
+        playSoundEffect('pop');
+        matchingSelectedRight = pairId;
+      }
+
+      // 更新選取視覺狀態
+      const q = activeLesson.questions[currentQuestionIndex];
+      q.pairs.forEach(p => {
+        if (matchedPairIds.includes(p.id)) return;
+        const lBtn = document.getElementById(`match-left-${p.id}`);
+        const rBtn = document.getElementById(`match-right-${p.id}`);
+
+        lBtn.className = matchingSelectedLeft === p.id
+          ? 'duo-btn duo-btn-selected w-full py-4 px-2 rounded-2xl text-xl font-bold thai-text text-center'
+          : 'duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xl font-bold thai-text text-center';
+
+        rBtn.className = matchingSelectedRight === p.id
+          ? 'duo-btn duo-btn-selected w-full py-4 px-2 rounded-2xl text-xs font-black text-center leading-tight min-h-[64px] flex items-center justify-center'
+          : 'duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xs font-black text-center leading-tight min-h-[64px] flex items-center justify-center';
+      });
+
+      // 當左右都各選一個時，進行比對
+      if (matchingSelectedLeft && matchingSelectedRight) {
+        const lBtn = document.getElementById(`match-left-${matchingSelectedLeft}`);
+        const rBtn = document.getElementById(`match-right-${matchingSelectedRight}`);
+
+        if (matchingSelectedLeft === matchingSelectedRight) {
+          // 配對成功！
+          playSoundEffect('correct');
+          matchedPairIds.push(matchingSelectedLeft);
+
+          lBtn.className = 'w-full py-4 px-2 rounded-2xl text-xl font-bold thai-text text-center bg-emerald-100 border-2 border-emerald-300 text-emerald-600 opacity-50 transition';
+          rBtn.className = 'w-full py-4 px-2 rounded-2xl text-xs font-black text-center leading-tight min-h-[64px] flex items-center justify-center bg-emerald-100 border-2 border-emerald-300 text-emerald-600 opacity-50 transition';
+          lBtn.disabled = true;
+          rBtn.disabled = true;
+
+          matchingSelectedLeft = null;
+          matchingSelectedRight = null;
+
+          // 檢查是否全部配對完成
+          if (matchedPairIds.length === q.pairs.length) {
+            currentCombo++;
+            setTimeout(() => {
+              showFeedbackSheet(true, '', q.tip);
+            }, 350);
+          }
+        } else {
+          // 配對錯誤！搖晃提示
+          playSoundEffect('wrong');
+          lBtn.classList.add('animate-shake', '!border-rose-400', '!bg-rose-50');
+          rBtn.classList.add('animate-shake', '!border-rose-400', '!bg-rose-50');
+
+          const tempL = lBtn;
+          const tempR = rBtn;
+          setTimeout(() => {
+            tempL.classList.remove('animate-shake', '!border-rose-400', '!bg-rose-50');
+            tempR.classList.remove('animate-shake', '!border-rose-400', '!bg-rose-50');
+            tempL.className = 'duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xl font-bold thai-text text-center';
+            tempR.className = 'duo-btn duo-btn-white w-full py-4 px-2 rounded-2xl text-xs font-black text-center leading-tight min-h-[64px] flex items-center justify-center';
+          }, 450);
+
+          matchingSelectedLeft = null;
+          matchingSelectedRight = null;
+        }
+      }
+    }
+
+    function enableCheckButton() {
+      const btn = document.getElementById('check-answer-btn');
+      btn.disabled = false;
+      btn.className = 'duo-btn duo-btn-green w-full py-3.5 rounded-2xl font-black text-lg tracking-wide uppercase';
+    }
+
+    function disableCheckButton() {
+      const btn = document.getElementById('check-answer-btn');
+      btn.disabled = true;
+      btn.className = 'duo-btn duo-btn-disabled w-full py-3.5 rounded-2xl font-black text-lg tracking-wide uppercase';
+    }
+
+    // =========================================================================
+    // 8. 檢查答案與多鄰國式底部回饋面板
+    // =========================================================================
+    function handleCheckAnswer() {
+      const q = activeLesson.questions[currentQuestionIndex];
+
+      // 如果是單字記憶卡，直接進入下一題
+      if (q.type === 'flashcard') {
+        playSoundEffect('pop');
+        nextQuestion();
+        return;
+      }
+
+      let isCorrect = false;
+      let correctAnswerText = '';
+
+      if (q.type === 'multiple_choice') {
+        const chosen = q.options[selectedChoiceIndex];
+        isCorrect = chosen && chosen.correct;
+        const rightOpt = q.options.find(o => o.correct);
+        correctAnswerText = `正確答案：${rightOpt.text}`;
+      } else if (q.type === 'word_bank') {
+        const userWords = selectedWordBankIndices.map(idx => q._shuffledWords[idx]);
+        isCorrect = JSON.stringify(userWords) === JSON.stringify(q.correctSequence);
+        correctAnswerText = `正確泰文句子：${q.correctSequence.join(' ')}`;
+      }
+
+      if (isCorrect) {
+        playSoundEffect('correct');
+        triggerHaptic([40, 30, 60]);
+        currentCombo++;
+        // 若答對曾錯過的單字，從需加強清單移除
+        if (q.targetWord && userState.weakWords) {
+          userState.weakWords = userState.weakWords.filter(w => w !== q.targetWord);
+          saveState();
+        }
+        showFeedbackSheet(true, '', q.tip);
+      } else {
+        playSoundEffect('wrong');
+        triggerHaptic([120, 60, 120]);
+        currentCombo = 0;
+        lessonMistakes++;
+        
+        // 紀錄錯題單字到需加強清單
+        if (q.targetWord) {
+          if (!userState.weakWords) userState.weakWords = [];
+          if (!userState.weakWords.includes(q.targetWord)) {
+            userState.weakWords.push(q.targetWord);
+          }
+        }
+
+        // 扣除 1 顆愛心
+        if (userState.hearts > 0) {
+          userState.hearts--;
+        }
+        saveState();
+
+        showFeedbackSheet(false, correctAnswerText, q.tip);
+      }
+    }
+
+    function showFeedbackSheet(isCorrect, correctAnsText, tipText) {
+      const sheet = document.getElementById('feedback-sheet');
+      const icon = document.getElementById('feedback-icon');
+      const title = document.getElementById('feedback-title');
+      const ansEl = document.getElementById('feedback-correct-ans');
+      const tipBox = document.getElementById('feedback-tip-box');
+      const nextBtn = document.getElementById('feedback-next-btn');
+
+      sheet.classList.remove('hidden');
+
+      if (isCorrect) {
+        sheet.className = 'absolute bottom-0 left-0 right-0 p-5 rounded-t-3xl shadow-2xl z-40 bg-[#d7ffb8] text-[#58a700]';
+        icon.textContent = '✓';
+        icon.className = 'w-10 h-10 rounded-full bg-[#58cc02] text-white flex items-center justify-center text-2xl font-black shrink-0 shadow-sm';
+        title.textContent = currentCombo >= 2 ? `太神啦！連對 ${currentCombo} 題！` : '太棒了！完全正確！';
+        ansEl.classList.add('hidden');
+        tipBox.className = 'mt-2 p-2.5 rounded-xl bg-white/85 text-xs font-bold text-emerald-900 leading-relaxed';
+        nextBtn.className = 'duo-btn duo-btn-green w-full py-3.5 rounded-2xl font-black text-lg mt-4 uppercase tracking-wide';
+      } else {
+        sheet.className = 'absolute bottom-0 left-0 right-0 p-5 rounded-t-3xl shadow-2xl z-40 bg-[#ffdfe0] text-[#ea2b2b]';
+        icon.textContent = '✕';
+        icon.className = 'w-10 h-10 rounded-full bg-[#ff4b4b] text-white flex items-center justify-center text-2xl font-black shrink-0 shadow-sm';
+        title.textContent = '差一點點！再記一下喔';
+        ansEl.textContent = correctAnsText;
+        ansEl.classList.remove('hidden');
+        tipBox.className = 'mt-2 p-2.5 rounded-xl bg-white/85 text-xs font-bold text-rose-900 leading-relaxed';
+        nextBtn.className = 'duo-btn duo-btn-red w-full py-3.5 rounded-2xl font-black text-lg mt-4 uppercase tracking-wide';
+      }
+
+      tipBox.innerHTML = `💡 <strong>零基礎小撇步：</strong>${tipText}`;
+
+      // 檢查愛心是否歸零
+      if (!isCorrect && userState.hearts <= 0) {
+        nextBtn.textContent = '愛心用完了（點擊補充）';
+      } else {
+        nextBtn.textContent = '繼續下一題';
+      }
+    }
+
+    function nextQuestion() {
+      // 若愛心已歸零，彈出免費補充愛心視窗
+      if (userState.hearts <= 0) {
+        openHeartModal();
+        return;
+      }
+
+      currentQuestionIndex++;
+      if (currentQuestionIndex < activeLesson.questions.length) {
+        renderCurrentQuestion();
+      } else {
+        completeLesson();
+      }
+    }
+
+    // =========================================================================
+    // 9. 關卡結算與進度儲存
+    // =========================================================================
+    function completeLesson() {
+      playSoundEffect('win');
+      document.getElementById('lesson-progress-bar').style.width = '100%';
+      document.getElementById('lesson-overlay').classList.add('hidden');
+      document.getElementById('complete-overlay').classList.remove('hidden');
+
+      const totalQ = activeLesson.questions.length;
+      const accuracy = Math.max(20, Math.round(((totalQ - lessonMistakes) / totalQ) * 100));
+      const earnedXp = activeLesson.xpReward + (lessonMistakes === 0 ? 10 : 0);
+
+      document.getElementById('complete-subtitle').textContent = `你已經完成「${activeLesson.title}」！`;
+      document.getElementById('complete-xp').textContent = `+${earnedXp} XP`;
+      document.getElementById('complete-accuracy').textContent = `${accuracy}%`;
+      // 更新使用者經驗、今日任務進度與已通關列表
+      userState.xp += earnedXp;
+      userState.dailyXp = (userState.dailyXp || 0) + earnedXp;
+      if (!userState.completedLessons.includes(activeLesson.id)) {
+        userState.completedLessons.push(activeLesson.id);
+      }
+
+      // 將本關單字加入單字本（不重複加入）
+      const wordsListEl = document.getElementById('complete-words-list');
+      wordsListEl.innerHTML = '';
+      activeLesson.vocab.forEach(w => {
+        if (!userState.unlockedVocab.some(existing => existing.thai === w.thai)) {
+          userState.unlockedVocab.push(w);
+        }
+        wordsListEl.innerHTML += `
+          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-2">
+              <span>${w.emoji}</span>
+              <span class="font-bold thai-text text-slate-800">${w.thai}</span>
+              <span class="text-xs text-slate-400">(${w.phonetic})</span>
+            </div>
+            <span class="text-xs font-black text-slate-700">${w.zh}</span>
+          </div>
+        `;
+      });
+
+      saveState();
+    }
+
+    function finishLessonAndReturn() {
+      document.getElementById('complete-overlay').classList.add('hidden');
+      renderLearningPath();
+      showToast('🎉', '學習進度已自動儲存！繼續挑戰下一關吧！');
+    }
+
+    // =========================================================================
+    // 10. 自訂彈窗邏輯 (補充愛心、退出確認、重置進度)
+    // =========================================================================
+    function openHeartModal() {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-emoji').textContent = '❤️';
+      document.getElementById('modal-title').textContent = userState.hearts === 5 ? '你的愛心滿滿的！' : '需要補充愛心嗎？';
+      document.getElementById('modal-desc').textContent = userState.hearts === 5 
+        ? '目前擁有滿格 5 顆愛心，快去學習路徑挑戰泰文關卡吧！'
+        : '初學泰文難免會答錯，點擊下方按鈕立即免費補滿 5 顆愛心！';
+      
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = userState.hearts === 5 ? '太棒了！' : '免費補滿 5 顆愛心';
+      confirmBtn.onclick = () => {
+        userState.hearts = 5;
+        saveState();
+        closeCustomModal();
+        showToast('❤️', '已為你補滿 5 顆愛心，加油！');
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function confirmExitLesson() {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-emoji').textContent = '🐘';
+      document.getElementById('modal-title').textContent = '確定要離開練習嗎？';
+      document.getElementById('modal-desc').textContent = '現在離開的話，這一關的作答進度將不會被保留喔！';
+      
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = '確定離開';
+      confirmBtn.className = 'duo-btn duo-btn-red w-full py-3 rounded-2xl font-black text-base';
+      confirmBtn.onclick = () => {
+        closeCustomModal();
+        document.getElementById('lesson-overlay').classList.add('hidden');
+        // 恢復確認按鈕預設綠色樣式
+        confirmBtn.className = 'duo-btn duo-btn-green w-full py-3 rounded-2xl font-black text-base';
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function resetProgressConfirm() {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-emoji').textContent = '🔄';
+      document.getElementById('modal-title').textContent = '重置所有學習進度？';
+      document.getElementById('modal-desc').textContent = '這將會清除你的 XP、已通關紀錄與單字複習本，從零重新開始。';
+      
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = '確認重置';
+      confirmBtn.className = 'duo-btn duo-btn-red w-full py-3 rounded-2xl font-black text-base';
+      confirmBtn.onclick = () => {
+        userState = { ...DEFAULT_STATE };
+        saveState();
+        renderLearningPath();
+        renderVocabList();
+        closeCustomModal();
+        confirmBtn.className = 'duo-btn duo-btn-green w-full py-3 rounded-2xl font-black text-base';
+        showToast('✨', '已重置學習進度！');
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeCustomModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.className = 'duo-btn duo-btn-green w-full py-3 rounded-2xl font-black text-base';
+    }
+
+    function openInstallModal() {
+      playSoundEffect('pop');
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11. 初始化應用程式
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTopStatsUI();
+      renderLearningPath();
+      updateAlphabetDetailBox(selectedAlphabetItem);
+    });
+  </script>
+</body>
+</html>
